@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultimate Mobile Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Orbitron',sans-serif;background:#111;color:white;overflow-x:hidden;padding-top:60px;}
+header{display:flex;justify-content:space-around;align-items:center;position:fixed;top:0;width:100%;height:60px;z-index:100;background:rgba(0,0,0,0.6);backdrop-filter:blur(10px);}
+header button{flex:1;margin:0 4px;padding:10px;border:none;border-radius:12px;background:#222;color:white;font-size:14px;transition:0.2s;text-align:center;}
+header button:hover{transform:scale(1.1);background:#00ffff;box-shadow:0 0 15px #00ffff;}
+header button.active{background:#00ffff;color:#000;box-shadow:0 0 20px #00ffff;}
+.tab{display:none;padding:80px 15px 15px 15px;min-height:100vh;background-size:cover;background-position:center;transition:0.5s;position:relative;}
+.tab.active{display:block;animation:fadeIn 0.5s ease;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.section{background:rgba(0,0,0,0.7);padding:15px;border-radius:16px;margin-bottom:20px;box-shadow:0 0 20px rgba(0,255,255,0.4);}
+input,button.action{padding:10px;border-radius:8px;border:none;margin-top:10px;font-size:16px;width:100%;}
+button.action{cursor:pointer;background:#00ffff;color:#000;transition:0.2s;}
+button.action:hover{transform:scale(1.05);box-shadow:0 0 15px #00ffff;}
+a{color:#00ffff;text-decoration:none;word-break:break-word;}
+a:hover{text-decoration:underline;}
+#aiChat{display:flex;flex-direction:column;}
+#messages{background:rgba(0,0,0,0.7);border-radius:12px;padding:10px;height:250px;overflow-y:auto;margin-bottom:10px;}
+.message{margin-bottom:8px;}
+.user{color:#00ffff;font-weight:bold;}
+.ai{color:#ff00ff;font-weight:bold;}
+.settings{background:rgba(0,0,0,0.8);padding:15px;border-radius:16px;box-shadow:0 0 20px rgba(255,255,255,0.2);}
+label{display:flex;justify-content:space-between;margin-top:10px;}
+select,input[type=checkbox]{margin-left:10px;}
+@media (max-width:600px){header button{font-size:12px;padding:8px;}}
+</style>
+</head>
+<body>
+
+<header>
+<button class="tabBtn active" data-tab="programs">Программы</button>
+<button class="tabBtn" data-tab="movies">Фильмы</button>
+<button class="tabBtn" data-tab="music">Музыка</button>
+<button class="tabBtn" data-tab="ai">AI</button>
+<button class="tabBtn" data-tab="settings">Настройки</button>
+</header>
+
+<div id="programs" class="tab active" style="background-image:url('https://i.imgur.com/lR5XhKk.jpg');">
+  <div class="section">
+    <h2>Поиск программ</h2>
+    <input type="text" id="appName" placeholder="Название программы">
+    <button class="action" onclick="searchApp()">Искать</button>
+    <div id="results"></div>
+  </div>
+</div>
+
+<div id="movies" class="tab" style="background-image:url('https://i.imgur.com/0vX1L5G.jpg');">
+  <div class="section">
+    <h2>Поиск фильмов</h2>
+    <input type="text" id="movieName" placeholder="Название фильма">
+    <button class="action" onclick="searchMovie()">Искать</button>
+    <div id="movieResults"></div>
+  </div>
+</div>
+
+<div id="music" class="tab" style="background-image:url('https://i.imgur.com/Wl9FJex.jpg');">
+  <div class="section">
+    <h2>Поиск музыки</h2>
+    <input type="text" id="musicName" placeholder="Название песни или исполнителя">
+    <button class="action" onclick="searchMusic()">Искать</button>
+    <div id="musicResults"></div>
+  </div>
+</div>
+
+<div id="ai" class="tab" style="background-image:url('https://i.imgur.com/nIutZ4S.jpg');">
+  <div class="section">
+    <h2>AI-помощник</h2>
+    <div id="aiChat">
+      <div id="messages"></div>
+      <input type="text" id="aiInput" placeholder="Задайте вопрос" onkeypress="if(event.key==='Enter') sendAI()">
+      <button class="action" onclick="sendAI()">Отправить</button>
+    </div>
+  </div>
+</div>
+
+<div id="settings" class="tab" style="background-image:url('https://i.imgur.com/MXJkR6F.jpg');">
+  <div class="section settings">
+    <h2>Настройки</h2>
+    <label>Обои:
+      <select id="bgStyle" onchange="updateBackgrounds()">
+        <option value="none">Без обоев</option>
+        <option value="sonic">Sonic</option>
+        <option value="ds">Death Stranding</option>
+        <option value="both">Sonic + Death Stranding</option>
+      </select>
+    </label>
+    <label>Звуки клика:
+      <input type="checkbox" id="soundToggle" checked>
+    </label>
+    <label>Анимации кнопок:
+      <input type="checkbox" id="animToggle" checked onchange="updateAnimations()">
+    </label>
+    <label>Режим отображения:
+      <select id="modeToggle" onchange="updateMode()">
+        <option value="mobile">Мобильный</option>
+        <option value="pc">ПК</option>
+      </select>
+    </label>
+  </div>
+</div>
+
+<audio id="clickSound" src="https://www.soundjay.com/buttons/sounds/button-16.mp3"></audio>
+
+<script>
+window.onload = function() {
+const clickSound=document.getElementById('clickSound');
+const tabBtns=document.querySelectorAll('.tabBtn');
+const tabs=document.querySelectorAll('.tab');
+
+let settings={bgStyle:'both',sound:true,animations:true,mode:'mobile'};
+if(localStorage.getItem('settings')){
+  settings=JSON.parse(localStorage.getItem('settings'));
+  document.getElementById('bgStyle').value=settings.bgStyle;
+  document.getElementById('soundToggle').checked=settings.sound;
+  document.getElementById('animToggle').checked=settings.animations;
+  document.getElementById('modeToggle').value=settings.mode;
+}
+
+updateBackgrounds();
+updateAnimations();
+updateMode();
+
+tabBtns.forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    if(settings.sound) clickSound.play();
+    tabBtns.forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const tabId=btn.getAttribute('data-tab');
+    tabs.forEach(t=>t.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+  });
+});
+
+const bgUrls={
+  programs:{sonic:'https://i.imgur.com/lR5XhKk.jpg',ds:'https://i.imgur.com/lR5XhKk.jpg',both:'https://i.imgur.com/lR5XhKk.jpg',none:''},
+  movies:{sonic:'https://i.imgur.com/0vX1L5G.jpg',ds:'https://i.imgur.com/0vX1L5G.jpg',both:'https://i.imgur.com/0vX1L5G.jpg',none:''},
+  music:{sonic:'https://i.imgur.com/Wl9FJex.jpg',ds:'https://i.imgur.com/Wl9FJex.jpg',both:'https://i.imgur.com/Wl9FJex.jpg',none:''},
+  ai:{sonic:'https://i.imgur.com/nIutZ4S.jpg',ds:'https://i.imgur.com/nIutZ4S.jpg',both:'https://i.imgur.com/nIutZ4S.jpg',none:''}
+};
+
+function updateBackgrounds(){
+  settings.bgStyle=document.getElementById('bgStyle').value;
+  for(const tabId in bgUrls){
+    document.getElementById(tabId).style.backgroundImage = bgUrls[tabId][settings.bgStyle] ? `url(${bgUrls[tabId][settings.bgStyle]})`:'';
+  }
+  localStorage.setItem('settings',JSON.stringify(settings));
+}
+
+function updateAnimations(){
+  settings.animations=document.getElementById('animToggle').checked;
+  if(settings.animations){
+    tabBtns.forEach(b=>b.style.transition='0.2s');
+  }else{
+    tabBtns.forEach(b=>b.style.transition='none');
+  }
+  localStorage.setItem('settings',JSON.stringify(settings));
+}
+
+function updateMode(){
+  settings.mode=document.getElementById('modeToggle').value;
+  if(settings.mode==='pc'){document.body.style.zoom='1.5';}else{document.body.style.zoom='1';}
+  localStorage.setItem('settings',JSON.stringify(settings));
+}
+
+// Поиск программ
+window.searchApp=function(){
+  const name=document.getElementById('appName').value.trim();
+  const results=document.getElementById('results');
+  if(!name){ alert('Введите название программы!'); return; }
+  const encoded=encodeURIComponent(name);
+  const sources=[
+    {name:'Google Play', url:`https://play.google.com/store/search?q=${encoded}`},
+    {name:'Apple App Store', url:`https://apps.apple.com/us/search?term=${encoded}`},
+    {name:'Uptodown', url:`https://www.uptodown.com/search?q=${encoded}`},
+    {name:'APKMirror', url:`https://www.apkmirror.com/?s=${encoded}`},
+    {name:'APKPure', url:`https://apkpure.com/search?q=${encoded}`}
+  ];
+  let html='<h3>Результаты:</h3>';
+  sources.forEach(s=>html+=`<a href="${s.url}" target="_blank">${s.name}</a><br>`);
+  results.innerHTML=html;
+}
+
+// Поиск фильмов
+window.searchMovie=function(){
+  const name=document.getElementById('movieName').value.trim();
+  const results=document.getElementById('movieResults');
+  if(!name){ alert('Введите название фильма!'); return; }
+  const encoded=encodeURIComponent(name);
+  const sites=[
+    {name:'IMDb', url:`https://www.imdb.com/find?q=${encoded}`},
+    {name:'TMDb', url:`https://www.themoviedb.org/search?query=${encoded}`},
+    {name:'JustWatch', url:`https://www.justwatch.com/lat/search?q=${encoded}`}
+  ];
+  let html='<h3>Результаты:</h3>';
+  sites.forEach(s=>html+=`<a href="${s.url}" target="_blank">${s.name}</a><br>`);
+  results.innerHTML=html;
+}
+
+// Поиск музыки
+window.searchMusic=function(){
+  const name=document.getElementById('musicName').value.trim();
+  const results=document.getElementById('musicResults');
+  if(!name){ alert('Введите название музыки!'); return; }
+  const encoded=encodeURIComponent(name);
+  const sites=[
+    {name:'Spotify', url:`https://open.spotify.com/search/${encoded}`},
+    {name:'YouTube Music', url:`https://music.youtube.com/search?q=${encoded}`},
+    {name:'SoundCloud', url:`https://soundcloud.com/search?q=${encoded}`}
+  ];
+  let html='<h3>Результаты:</h3>';
+  sites.forEach(s=>html+=`<a href="${s.url}" target="_blank">${s.name}</a><br>`);
+  results.innerHTML=html;
+}
+
+// Мини AI
+window.sendAI=function(){
+  const input=document.getElementById('aiInput');
+  const text=input.value.trim();
+  if(!text) return;
+  const messages=document.getElementById('messages');
+  const userMsg=document.createElement('div'); userMsg.classList.add('message','user'); userMsg.textContent='Вы: '+text;
+  messages.appendChild(userMsg);
+  input.value='';
+  messages.scrollTop=messages.scrollHeight;
+
+  const aiMsg=document.createElement('div'); aiMsg.classList.add('message','ai');
+  let response='Простите, я пока могу только давать ссылки и подсказки по поиску.';
+  const t=text.toLowerCase();
+  if(t.includes('apk')||t.includes('скачать приложение')) response='Вы можете использовать вкладку "Программы", чтобы найти нужное приложение.';
+  if(t.includes('фильм')) response='Используйте вкладку "Фильмы" для поиска нужного фильма.';
+  if(t.includes('музыка')) response='Вкладка "Музыка" поможет найти песню или исполнителя.';
+  if(t.includes('обои')) response='В настройках можно менять фон на Sonic, Death Stranding, оба или без обоев.';
+  if(t.includes('звуки')||t.includes('анимации')) response='В настройках можно включить или отключить звуки и анимации.';
+  aiMsg.textContent='AI: '+response;
+  messages.appendChild(aiMsg);
+  messages.scrollTop=messages.scrollHeight;
+}
+};
+</script>
+</body>
+</html>
